@@ -58,24 +58,30 @@ void InputEventHandler::StartAutopilot() {
     logger::info("StartAutopilot complete");
 }
 
-void InputEventHandler::ForceStopAutopilot() {
-    logger::info("ForceStopAutopilot called");
+void InputEventHandler::ForceStopAutopilot(bool bInternalOnly) {
     //if (!isPaused && g_isReady->value == 0.0f) {
     //    logger::info("Nothing to do, exiting function");
     //    return; 
     //}
+    if (!bInternalOnly) {
+        logger::info("ForceStopAutopilot called");
+    }
     isPaused = false;
     isActive = false;
     g_isReady->value = 0.0f;
 
-    auto* player = RE::PlayerCharacter::GetSingleton();
     auto mount = InputEventHandler::GetSingleton()->mount;
     if (mount) {
         mount.get()->SetPlayerControls(true);
         mount.get()->EnableAI(true);
         mount.get()->EvaluatePackage();
     }
-    player->SetAIDriven(false);
+
+    if (!bInternalOnly) {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        player->SetAIDriven(false);
+    }
+
     controlQuest->Stop();
     mount.reset();
 }
@@ -136,9 +142,13 @@ RE::BSEventNotifyControl InputEventHandler::ProcessEvent(RE::InputEvent* const* 
 
     mount.reset();
     if (!player->GetMount(mount)) {
-        if (isActive || !(isPaused || controlQuest->IsStopped() || controlQuest->IsStopping()) || player->GetActorRuntimeData().movementController.get()->GetAIDriven()) {
+        //if (isActive || !(isPaused || controlQuest->IsStopped() || controlQuest->IsStopping()) || player->GetActorRuntimeData().movementController.get()->GetAIDriven()) {
+        if (isActive || isPaused || !(controlQuest->IsStopped() || controlQuest->IsStopping())) {
             logger::error("Error, trying to stop autopilot...");
             ForceStopAutopilot(); 
+        }
+        if (player->GetActorRuntimeData().movementController.get()->GetAIDriven()) {
+            ForceStopAutopilot(true);
         }
         return RE::BSEventNotifyControl::kContinue;
     }

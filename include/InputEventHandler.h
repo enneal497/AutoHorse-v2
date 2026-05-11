@@ -8,7 +8,7 @@ public:
     static void Register();
 
     static bool IsRunning();
-    static void ForceStopAutopilot();
+    static void ForceStopAutopilot(bool bInternalOnly = false);
 
     RE::NiPointer<RE::Actor> mount;
     static inline RE::TESQuest* controlQuest;
